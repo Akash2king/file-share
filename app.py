@@ -627,5 +627,5 @@ def get_aws_credentials():
 if __name__ == '__main__':
 	# We exclude 'profiles' from the reloader to prevent the app from restarting
 	# every time a user uploads an encrypted file.
-	app.run(debug=True, port=5000, extra_files=[])
+	app.run(debug=True, port=5000,host="0.0.0.0" ,extra_files=[])
 
