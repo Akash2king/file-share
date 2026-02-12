@@ -1,0 +1,24 @@
+{
+  "outgoing": {
+    "Chapter4_5_Presentation.pptx": {
+      "abhineetraj": "edit"
+    },
+    "cloud-logeshwaran.pdf": {
+      "abhineetraj": "view"
+    },
+    "WhatsApp Image 2025-09-24 at 10.30.46_38b852a0.jpg": {
+      "SRI": "view"
+    },
+    "pooja archi.png": {
+      "SRI": "edit"
+    }
+  },
+  "incoming": {
+    "abhineetraj": {
+      "as.mp4": "edit"
+    },
+    "SRI": {
+      "page_1.jpg": "edit"
+    }
+  }
+}

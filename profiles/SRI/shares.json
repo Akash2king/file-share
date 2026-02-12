@@ -1,0 +1,13 @@
+{
+  "outgoing": {
+    "page_1.jpg": {
+      "logesh": "edit"
+    }
+  },
+  "incoming": {
+    "logesh": {
+      "WhatsApp Image 2025-09-24 at 10.30.46_38b852a0.jpg": "view",
+      "pooja archi.png": "edit"
+    }
+  }
+}

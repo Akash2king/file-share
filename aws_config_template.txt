@@ -1,0 +1,57 @@
+# AWS IAM Configuration Template
+# Copy this file and fill in your actual credentials
+
+[AWS Admin Credentials]
+# These credentials create/delete IAM users
+# Needs: IAM user management permissions + S3 full access
+AWS_ADMIN_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+AWS_ADMIN_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+AWS_REGION=us-east-1
+S3_BUCKET_NAME=my-secure-file-share-bucket
+
+[Encryption Keys]
+# Generate these using: python -c "import secrets; print(secrets.token_urlsafe(32))"
+CREDENTIAL_MASTER_KEY=GENERATE_A_SECURE_RANDOM_KEY_HERE
+ENCRYPTION_MASTER_PASSWORD=GENERATE_ANOTHER_SECURE_RANDOM_KEY_HERE  
+FLASK_SECRET_KEY=GENERATE_ONE_MORE_SECURE_RANDOM_KEY_HERE
+
+[Application Settings]
+DEBUG=False
+PORT=5000
+HOST=0.0.0.0
+
+[Security]
+# Enable these in production
+ENABLE_CREDENTIAL_ROTATION=True
+ROTATION_DAYS=90
+MAX_FILE_SIZE_MB=2048
+SESSION_TIMEOUT_MINUTES=60
+
+[Steps to Configure]
+1. Create an AWS account if you don't have one
+2. Create an IAM user with admin permissions (or use root temporarily)
+3. Generate access keys for that IAM user
+4. Copy the Access Key ID and Secret Access Key above
+5. Create an S3 bucket and enter its name above
+6. Generate three secure random keys for encryption
+7. Update iam_manager.py with AWS credentials
+8. Update credential_manager.py with CREDENTIAL_MASTER_KEY
+9. Update app.py with ENCRYPTION_MASTER_PASSWORD and FLASK_SECRET_KEY
+10. Run: python iam_manager.py (to test)
+11. Run: python app.py (to start application)
+
+[Quick Test Commands]
+# Test IAM user creation
+python iam_manager.py
+
+# Test credential encryption
+python credential_manager.py
+
+# Start application
+python app.py
+
+# Check S3 bucket exists
+aws s3 ls s3://YOUR_BUCKET_NAME
+
+# List all app IAM users
+aws iam list-users | grep app-user-

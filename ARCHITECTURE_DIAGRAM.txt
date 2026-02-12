@@ -1,0 +1,239 @@
+# IAM Per-User Architecture Diagram
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         SECURE FILE SHARE SYSTEM                          │
+│                     (IAM Per-User S3 Access Model)                        │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────┐
+│  User Signs  │
+│     Up       │
+└──────┬───────┘
+       │
+       ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        ACCOUNT CREATION FLOW                              │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  1. Flask App receives signup request                                    │
+│     └─→ username, password, email, name                                  │
+│                                                                           │
+│  2. Create IAM User (iam_manager.py)                                     │
+│     ┌─→ boto3.client('iam').create_user('app-user-{username}')          │
+│     ├─→ Create access keys                                               │
+│     └─→ Attach S3 policy (restricted to username/* only)                 │
+│                                                                           │
+│  3. Encrypt Credentials (credential_manager.py)                          │
+│     ┌─→ AES-256-GCM encryption                                           │
+│     └─→ Save to: profiles/{username}/aws_credentials.enc                 │
+│                                                                           │
+│  4. Create Local Profile                                                 │
+│     └─→ profiles/{username}/                                             │
+│         ├─→ password                                                      │
+│         ├─→ email                                                         │
+│         ├─→ name                                                          │
+│         ├─→ aws_credentials.enc                                           │
+│         ├─→ shares.json                                                   │
+│         └─→ files/                                                        │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────┐
+│  User Uploads│
+│     File     │
+└──────┬───────┘
+       │
+       ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        FILE UPLOAD FLOW                                   │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  1. User selects file from browser                                       │
+│     └─→ POST /upload/{username}/{password}/file                          │
+│                                                                           │
+│  2. Encrypt File (app.py - encrypt_file())                               │
+│     ┌─→ Generate user-specific encryption key                            │
+│     ├─→ AES-256-GCM encryption                                           │
+│     └─→ Returns: IV + Tag + Encrypted Data                               │
+│                                                                           │
+│  3. Load User's IAM Credentials                                          │
+│     ┌─→ Read: profiles/{username}/aws_credentials.enc                    │
+│     ├─→ Decrypt with AES-256-GCM                                         │
+│     └─→ Get: access_key_id, secret_access_key                            │
+│                                                                           │
+│  4. Create User-Specific S3 Client                                       │
+│     └─→ boto3.client('s3', credentials={user's IAM keys})                │
+│                                                                           │
+│  5. Upload to S3                                                          │
+│     ┌─→ Destination: s3://bucket/{username}/file.enc                     │
+│     ├─→ IAM Policy Enforcement:                                           │
+│     │   ✓ Can upload to {username}/*                                     │
+│     │   ✗ Cannot upload to {other-user}/*                                │
+│     └─→ Save local backup: profiles/{username}/files/file.enc            │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────┐
+│User Downloads│
+│     File     │
+└──────┬───────┘
+       │
+       ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│                       FILE DOWNLOAD FLOW                                  │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  1. User clicks download                                                  │
+│     └─→ GET /download/{username}/{password}/name/{filename}              │
+│                                                                           │
+│  2. Load User's IAM Credentials                                          │
+│     ┌─→ Read: profiles/{username}/aws_credentials.enc                    │
+│     └─→ Decrypt to get access keys                                       │
+│                                                                           │
+│  3. Create User-Specific S3 Client                                       │
+│     └─→ boto3.client('s3', credentials={user's IAM keys})                │
+│                                                                           │
+│  4. Download from S3 (or fallback to local)                              │
+│     ┌─→ Primary: s3://bucket/{username}/file.enc                         │
+│     ├─→ Fallback: profiles/{username}/files/file.enc                     │
+│     └─→ IAM Policy Enforcement:                                           │
+│         ✓ Can download from {username}/*                                 │
+│         ✗ Cannot download from {other-user}/*                            │
+│                                                                           │
+│  5. Decrypt File                                                          │
+│     ┌─→ Extract: IV, Tag, Encrypted Data                                 │
+│     ├─→ AES-256-GCM decryption                                           │
+│     └─→ Returns original file                                             │
+│                                                                           │
+│  6. Send to User                                                          │
+│     └─→ HTTP response with decrypted file                                │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────┐
+│ User Deletes │
+│   Account    │
+└──────┬───────┘
+       │
+       ↓
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     ACCOUNT DELETION FLOW                                 │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  1. User confirms deletion                                                │
+│     └─→ POST /delete_account (password required)                         │
+│                                                                           │
+│  2. Delete IAM User (iam_manager.py)                                     │
+│     ┌─→ Delete inline policies                                           │
+│     ├─→ Delete access keys                                               │
+│     └─→ Delete IAM user: app-user-{username}                             │
+│                                                                           │
+│  3. Delete S3 Files                                                       │
+│     └─→ Delete all: s3://bucket/{username}/*                             │
+│                                                                           │
+│  4. Delete Local Data                                                     │
+│     ┌─→ Delete: profiles/{username}/aws_credentials.enc                  │
+│     └─→ Delete: profiles/{username}/ (entire directory)                  │
+│                                                                           │
+│  5. Clear Session & Logout                                               │
+│     └─→ Redirect to homepage                                             │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                       SECURITY LAYERS                                     │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  Layer 1: IAM Isolation (AWS-Enforced)                                   │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  Each IAM user has policy:                                     │     │
+│  │  {                                                              │     │
+│  │    "Resource": "arn:aws:s3:::bucket/{username}/*",             │     │
+│  │    "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]│    │
+│  │  }                                                              │     │
+│  │                                                                 │     │
+│  │  Result: User A CANNOT access User B's folder                  │     │
+│  │          (enforced by AWS, not application)                    │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+│                                                                           │
+│  Layer 2: File Encryption (Application-Level)                            │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  • AES-256-GCM encryption before S3 upload                     │     │
+│  │  • User-specific encryption keys                               │     │
+│  │  • Even if S3 compromised, files are encrypted                 │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+│                                                                           │
+│  Layer 3: Credential Encryption (Storage Security)                       │
+│  ┌────────────────────────────────────────────────────────────────┐     │
+│  │  • IAM credentials encrypted at rest                           │     │
+│  │  • AES-256-GCM with separate master key                        │     │
+│  │  • Credentials never exposed in plaintext                      │     │
+│  └────────────────────────────────────────────────────────────────┘     │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     AWS RESOURCE HIERARCHY                                │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  AWS Account                                                              │
+│  └─→ IAM Users                                                            │
+│      ├─→ app-user-alice                                                  │
+│      │   ├─→ Access Keys: AKIA...                                        │
+│      │   └─→ Policy: Allow s3:* on bucket/alice/*                        │
+│      ├─→ app-user-bob                                                    │
+│      │   ├─→ Access Keys: AKIA...                                        │
+│      │   └─→ Policy: Allow s3:* on bucket/bob/*                          │
+│      └─→ app-user-charlie                                                │
+│          ├─→ Access Keys: AKIA...                                        │
+│          └─→ Policy: Allow s3:* on bucket/charlie/*                      │
+│                                                                           │
+│  S3 Bucket: my-app-bucket                                                │
+│  ├─→ alice/                                                              │
+│  │   ├─→ file1.txt.enc                                                   │
+│  │   └─→ file2.pdf.enc                                                   │
+│  ├─→ bob/                                                                │
+│  │   └─→ document.docx.enc                                               │
+│  └─→ charlie/                                                            │
+│      └─→ photo.jpg.enc                                                   │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      FILE STORAGE LOCATIONS                               │
+├─────────────────────────────────────────────────────────────────────────┤
+│                                                                           │
+│  PRIMARY: AWS S3                                                          │
+│  s3://my-app-bucket/                                                      │
+│  ├─→ alice/                                                              │
+│  │   └─→ file.enc  ← Encrypted with Alice's key                          │
+│  ├─→ bob/                                                                │
+│  │   └─→ file.enc  ← Encrypted with Bob's key                            │
+│  └─→ charlie/                                                            │
+│      └─→ file.enc  ← Encrypted with Charlie's key                        │
+│                                                                           │
+│  BACKUP: Local Filesystem                                                │
+│  profiles/                                                                │
+│  ├─→ alice/                                                              │
+│  │   ├─→ aws_credentials.enc  ← Alice's IAM keys (encrypted)             │
+│  │   └─→ files/file.enc       ← Same file as S3 (backup)                 │
+│  ├─→ bob/                                                                │
+│  │   ├─→ aws_credentials.enc  ← Bob's IAM keys (encrypted)               │
+│  │   └─→ files/file.enc       ← Same file as S3 (backup)                 │
+│  └─→ charlie/                                                            │
+│      ├─→ aws_credentials.enc  ← Charlie's IAM keys (encrypted)           │
+│      └─→ files/file.enc       ← Same file as S3 (backup)                 │
+│                                                                           │
+└─────────────────────────────────────────────────────────────────────────┘
+
+KEY FEATURES:
+✅ Per-user IAM credentials
+✅ AWS-enforced access isolation
+✅ Double encryption (file + credentials)
+✅ CloudTrail audit per user
+✅ Automatic cleanup on account deletion
+✅ Scalable up to 5,000 users

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="utf-8">
+	<link rel="shortcut icon" href="/static/images/ic.png">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Sign In - Secure Cloud File Sharing</title>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			min-height: 100vh;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 20px;
+		}
+
+		.container {
+			display: flex;
+			max-width: 1000px;
+			width: 100%;
+			background: white;
+			border-radius: 20px;
+			overflow: hidden;
+			box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+			animation: slideIn 0.5s ease-out;
+		}
+
+		@keyframes slideIn {
+			from {
+				opacity: 0;
+				transform: translateY(30px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.left-panel {
+			flex: 1;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			padding: 60px 40px;
+			color: white;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			text-align: center;
+		}
+
+		.left-panel i {
+			font-size: 80px;
+			margin-bottom: 30px;
+			animation: pulse 2s infinite;
+		}
+
+		@keyframes pulse {
+
+			0%,
+			100% {
+				transform: scale(1);
+			}
+
+			50% {
+				transform: scale(1.1);
+			}
+		}
+
+		.left-panel h2 {
+			font-size: 32px;
+			margin-bottom: 15px;
+		}
+
+		.left-panel p {
+			font-size: 16px;
+			opacity: 0.9;
+			line-height: 1.6;
+		}
+
+		.right-panel {
+			flex: 1;
+			padding: 60px 40px;
+		}
+
+		.form-header {
+			text-align: center;
+			margin-bottom: 40px;
+		}
+
+		.form-header h1 {
+			color: #333;
+			font-size: 32px;
+			margin-bottom: 10px;
+		}
+
+		.form-header p {
+			color: #666;
+			font-size: 14px;
+		}
+
+		.avatar-container {
+			text-align: center;
+			margin-bottom: 30px;
+		}
+
+		.avatar {
+			width: 100px;
+			height: 100px;
+			border-radius: 50%;
+			border: 4px solid #667eea;
+			object-fit: cover;
+			transition: transform 0.3s ease;
+		}
+
+		.avatar:hover {
+			transform: scale(1.1);
+		}
+
+		.form-group {
+			margin-bottom: 25px;
+			position: relative;
+		}
+
+		.form-group i {
+			position: absolute;
+			left: 15px;
+			top: 50%;
+			transform: translateY(-50%);
+			color: #667eea;
+			font-size: 18px;
+		}
+
+		.form-input {
+			width: 100%;
+			padding: 15px 15px 15px 45px;
+			border: 2px solid #e0e0e0;
+			border-radius: 10px;
+			font-size: 16px;
+			transition: all 0.3s ease;
+			background: #f8f9fa;
+		}
+
+		.form-input:focus {
+			outline: none;
+			border-color: #667eea;
+			background: white;
+			box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+		}
+
+		.form-input::placeholder {
+			color: #999;
+		}
+
+		.submit-btn {
+			width: 100%;
+			padding: 15px;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			color: white;
+			border: none;
+			border-radius: 10px;
+			font-size: 18px;
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			position: relative;
+			overflow: hidden;
+		}
+
+		.submit-btn::before {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: -100%;
+			width: 100%;
+			height: 100%;
+			background: rgba(255, 255, 255, 0.2);
+			transition: left 0.3s ease;
+		}
+
+		.submit-btn:hover::before {
+			left: 100%;
+		}
+
+		.submit-btn:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+		}
+
+		.submit-btn:active {
+			transform: translateY(0);
+		}
+
+		.divider {
+			text-align: center;
+			margin: 25px 0;
+			color: #999;
+			position: relative;
+		}
+
+		.divider::before,
+		.divider::after {
+			content: '';
+			position: absolute;
+			top: 50%;
+			width: 40%;
+			height: 1px;
+			background: #e0e0e0;
+		}
+
+		.divider::before {
+			left: 0;
+		}
+
+		.divider::after {
+			right: 0;
+		}
+
+		.signup-link {
+			text-align: center;
+			color: #666;
+			font-size: 14px;
+		}
+
+		.signup-link a {
+			color: #667eea;
+			text-decoration: none;
+			font-weight: 600;
+			transition: color 0.3s ease;
+		}
+
+		.signup-link a:hover {
+			color: #764ba2;
+			text-decoration: underline;
+		}
+
+		.back-home {
+			text-align: center;
+			margin-top: 20px;
+		}
+
+		.back-home a {
+			color: #999;
+			text-decoration: none;
+			font-size: 14px;
+			transition: color 0.3s ease;
+		}
+
+		.back-home a:hover {
+			color: #667eea;
+		}
+
+		.back-home i {
+			margin-right: 5px;
+		}
+
+		@media (max-width: 768px) {
+			.container {
+				flex-direction: column;
+			}
+
+			.left-panel {
+				padding: 40px 20px;
+			}
+
+			.left-panel h2 {
+				font-size: 24px;
+			}
+
+			.left-panel i {
+				font-size: 60px;
+			}
+
+			.right-panel {
+				padding: 40px 20px;
+			}
+
+			.form-header h1 {
+				font-size: 24px;
+			}
+		}
+
+		.notification {
+			position: fixed;
+			top: 20px;
+			right: 20px;
+			background: white;
+			padding: 15px 20px;
+			border-radius: 10px;
+			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+			display: none;
+			z-index: 1000;
+			animation: slideInRight 0.3s ease-out;
+		}
+
+		@keyframes slideInRight {
+			from {
+				transform: translateX(100%);
+				opacity: 0;
+			}
+
+			to {
+				transform: translateX(0);
+				opacity: 1;
+			}
+		}
+
+		.notification.error {
+			border-left: 4px solid #e74c3c;
+		}
+
+		.notification.success {
+			border-left: 4px solid #27ae60;
+		}
+	</style>
+</head>
+
+<body>
+	<div class="notification" id="notification"></div>
+
+	<div class="container">
+		<div class="left-panel">
+			<i class="fas fa-cloud-upload-alt"></i>
+			<h2>Welcome Back!</h2>
+			<p>Sign in to access your secure cloud storage and manage your files from anywhere.</p>
+		</div>
+
+		<div class="right-panel">
+			<div class="form-header">
+				<h1>Sign In</h1>
+				<p>Enter your credentials to continue</p>
+			</div>
+
+			<div class="avatar-container">
+				<img src="/static/avatars/blank.png" alt="User Avatar" class="avatar" id="frm-img">
+			</div>
+
+			<form method="POST" action="/sign_in">
+				<div class="form-group">
+					<i class="fas fa-user"></i>
+					<input type="text" name="username" class="form-input" placeholder="Username" required>
+				</div>
+
+				<div class="form-group">
+					<i class="fas fa-lock"></i>
+					<input type="password" name="password" class="form-input" placeholder="Password" required>
+				</div>
+
+				<button type="submit" class="submit-btn">
+					<i class="fas fa-sign-in-alt"></i> Sign In
+				</button>
+			</form>
+
+			<div class="divider">or</div>
+
+			<div class="signup-link">
+				Don't have an account? <a href="/sign_up">Create one now</a>
+			</div>
+
+			<div class="back-home">
+				<a href="/">
+					<i class="fas fa-home"></i> Back to Home
+				</a>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		// Show notification if there's a message
+		const message = "{{message}}";
+		if (message && message.trim() !== "") {
+			const notification = document.getElementById('notification');
+			notification.textContent = message;
+			notification.classList.add('error');
+			notification.style.display = 'block';
+
+			setTimeout(() => {
+				notification.style.display = 'none';
+			}, 4000);
+		}
+
+		// Username preview on avatar
+		const usernameInput = document.querySelector('input[name="username"]');
+		const avatar = document.getElementById('frm-img');
+
+		usernameInput.addEventListener('input', function () {
+			if (this.value) {
+				// Could update avatar based on username if avatars exist
+			}
+		});
+	</script>
+</body>
+
+</html>

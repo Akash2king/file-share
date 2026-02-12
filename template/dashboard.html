@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="shortcut icon" href="/static/images/ic.png">
+	<link rel="stylesheet" type="text/css" href="/static/css/profile.max.css">
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+	<script type="text/javascript">
+		if (window.innerHeight / window.innerWidth < 3 / 5) {
+			document.getElementsByTagName('link')[1].href = "/static/css/profile.min.css";
+		}
+	</script>
+	<script type="text/javascript" src="/static/script/profile.js"></script>
+	<script type="text/javascript" src="/static/script/upload-progress.js"></script>
+	<title>Dashboard - Secure Cloud File Sharing</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			min-height: 100vh;
+		}
+
+		.header {
+			background: rgba(255, 255, 255, 0.95);
+			padding: 1rem 2rem;
+			box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			position: sticky;
+			top: 0;
+			z-index: 100;
+		}
+
+		.header-left {
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+		}
+
+		.header-title {
+			font-size: 1.5rem;
+			font-weight: bold;
+			color: #667eea;
+		}
+
+		.user-info {
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+		}
+
+		.user-avatar {
+			width: 40px;
+			height: 40px;
+			border-radius: 50%;
+			background: #667eea;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			color: white;
+			font-weight: bold;
+		}
+
+		.logout-btn {
+			background: #f44336;
+			color: white;
+			border: none;
+			padding: 0.6rem 1.5rem;
+			border-radius: 25px;
+			cursor: pointer;
+			font-size: 0.9rem;
+			transition: all 0.3s;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.logout-btn:hover {
+			background: #d32f2f;
+			transform: translateY(-2px);
+			box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
+		}
+
+		.container {
+			max-width: 1400px;
+			margin: 2rem auto;
+			padding: 0 2rem;
+		}
+
+		.stats-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+			gap: 1.5rem;
+			margin-bottom: 2rem;
+		}
+
+		.stat-card {
+			background: white;
+			padding: 1.5rem;
+			border-radius: 15px;
+			box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+			transition: transform 0.3s;
+		}
+
+		.stat-card:hover {
+			transform: translateY(-5px);
+		}
+
+		.stat-icon {
+			font-size: 2rem;
+			margin-bottom: 0.5rem;
+		}
+
+		.stat-value {
+			font-size: 2rem;
+			font-weight: bold;
+			color: #667eea;
+		}
+
+		.stat-label {
+			color: #666;
+			font-size: 0.9rem;
+		}
+
+		.upload-section {
+			background: white;
+			padding: 2rem;
+			border-radius: 15px;
+			box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+			margin-bottom: 2rem;
+		}
+
+		.upload-area {
+			border: 2px dashed #667eea;
+			border-radius: 10px;
+			padding: 2rem;
+			text-align: center;
+			cursor: pointer;
+			transition: all 0.3s;
+		}
+
+		.upload-area:hover {
+			background: #f5f5ff;
+			border-color: #764ba2;
+		}
+
+		.upload-icon {
+			font-size: 3rem;
+			color: #667eea;
+			margin-bottom: 1rem;
+		}
+
+		.upload-btn {
+			background: #667eea;
+			color: white;
+			border: none;
+			padding: 0.8rem 2rem;
+			border-radius: 25px;
+			cursor: pointer;
+			font-size: 1rem;
+			margin-top: 1rem;
+			transition: all 0.3s;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.upload-btn:hover {
+			background: #764ba2;
+			transform: translateY(-2px);
+			box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+		}
+
+		.upload-btn:disabled {
+			opacity: 0.6;
+			cursor: not-allowed;
+		}
+
+		.upload-progress-container {
+			margin-top: 1rem;
+			display: none;
+		}
+
+		.upload-progress-bar {
+			width: 100%;
+			height: 30px;
+			background: #e0e0e0;
+			border-radius: 15px;
+			overflow: hidden;
+			position: relative;
+		}
+
+		.upload-progress-fill {
+			height: 100%;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			transition: width 0.3s ease;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			color: white;
+			font-weight: 600;
+			font-size: 0.9rem;
+		}
+
+		.upload-status {
+			margin-top: 0.5rem;
+			text-align: center;
+			font-size: 0.9rem;
+			color: #666;
+		}
+
+		.upload-success {
+			background: #4CAF50;
+			color: white;
+			padding: 1rem;
+			border-radius: 10px;
+			margin-top: 1rem;
+			display: none;
+			align-items: center;
+			gap: 0.5rem;
+			animation: slideIn 0.3s ease;
+		}
+
+		.upload-error {
+			background: #f44336;
+			color: white;
+			padding: 1rem;
+			border-radius: 10px;
+			margin-top: 1rem;
+			display: none;
+			align-items: center;
+			gap: 0.5rem;
+			animation: slideIn 0.3s ease;
+		}
+
+		.spinner {
+			border: 3px solid rgba(255, 255, 255, 0.3);
+			border-top: 3px solid white;
+			border-radius: 50%;
+			width: 20px;
+			height: 20px;
+			animation: spin 1s linear infinite;
+			display: inline-block;
+		}
+
+		@keyframes spin {
+			0% {
+				transform: rotate(0deg);
+			}
+
+			100% {
+				transform: rotate(360deg);
+			}
+		}
+
+		@keyframes slideIn {
+			from {
+				opacity: 0;
+				transform: translateY(-10px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.file-list {
+			margin-top: 1rem;
+			background: white;
+			padding: 1rem;
+			border-radius: 10px;
+			display: none;
+		}
+
+		.file-list-item {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: 0.5rem;
+			border-bottom: 1px solid #eee;
+		}
+
+		.file-list-item:last-child {
+			border-bottom: none;
+		}
+
+		.file-list-name {
+			font-size: 0.9rem;
+			color: #333;
+			flex: 1;
+		}
+
+		.file-list-size {
+			font-size: 0.85rem;
+			color: #999;
+			margin-right: 1rem;
+			font-size: 1.5rem;
+			margin-bottom: 1.5rem;
+			color: #333;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.files-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+			gap: 1.5rem;
+		}
+
+		.file-card {
+			background: #f9f9f9;
+			border-radius: 12px;
+			overflow: hidden;
+			transition: all 0.3s;
+			border: 2px solid transparent;
+		}
+
+		.file-card:hover {
+			transform: translateY(-5px);
+			box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+			border-color: #667eea;
+		}
+
+		.file-preview {
+			height: 180px;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			position: relative;
+			overflow: hidden;
+			cursor: pointer;
+		}
+
+		.file-preview img {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		.file-icon {
+			font-size: 4rem;
+			color: white;
+		}
+
+		.file-info {
+			padding: 1rem;
+		}
+
+		.file-name {
+			font-weight: bold;
+			font-size: 0.95rem;
+			margin-bottom: 0.5rem;
+			color: #333;
+			word-break: break-word;
+		}
+
+		.file-size {
+			color: #666;
+			font-size: 0.85rem;
+			margin-bottom: 1rem;
+		}
+
+		.file-actions {
+			display: flex;
+			gap: 0.5rem;
+		}
+
+		.action-btn {
+			flex: 1;
+			padding: 0.6rem;
+			border: none;
+			border-radius: 8px;
+			cursor: pointer;
+			font-size: 0.85rem;
+			transition: all 0.3s;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.3rem;
+		}
+
+		.preview-btn {
+			background: #4CAF50;
+			color: white;
+		}
+
+		.preview-btn:hover {
+			background: #45a049;
+		}
+
+		.download-btn {
+			background: #2196F3;
+			color: white;
+		}
+
+		.download-btn:hover {
+			background: #0b7dda;
+		}
+
+		.delete-btn {
+			background: #f44336;
+			color: white;
+		}
+
+		.delete-btn:hover {
+			background: #d32f2f;
+		}
+
+		.share-btn {
+			background: #FF9800;
+			color: white;
+		}
+
+		.share-btn:hover {
+			background: #F57C00;
+		}
+
+		.empty-state {
+			text-align: center;
+			padding: 3rem;
+			color: #999;
+		}
+
+		.empty-icon {
+			font-size: 4rem;
+			margin-bottom: 1rem;
+		}
+
+		/* Modal Styles */
+		.modal {
+			display: none;
+			position: fixed;
+			z-index: 1000;
+			left: 0;
+			top: 0;
+			width: 100%;
+			height: 100%;
+			background-color: rgba(0, 0, 0, 0.9);
+		}
+
+		.modal-content {
+			margin: 2% auto;
+			display: block;
+			max-width: 90%;
+			max-height: 90%;
+		}
+
+		.modal-close {
+			position: absolute;
+			top: 20px;
+			right: 35px;
+			color: #f1f1f1;
+			font-size: 40px;
+			font-weight: bold;
+			cursor: pointer;
+		}
+
+		.modal-close:hover {
+			color: #bbb;
+		}
+
+		/* Share Modal Styles */
+		.share-modal {
+			display: none;
+			position: fixed;
+			z-index: 1001;
+			left: 0;
+			top: 0;
+			width: 100%;
+			height: 100%;
+			background-color: rgba(0, 0, 0, 0.5);
+		}
+
+		.share-modal-content {
+			background-color: white;
+			margin: 10% auto;
+			padding: 2rem;
+			border-radius: 15px;
+			max-width: 500px;
+			box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+		}
+
+		.share-header {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 1.5rem;
+		}
+
+		.share-header h2 {
+			color: #333;
+			font-size: 1.5rem;
+		}
+
+		.close-share {
+			font-size: 2rem;
+			cursor: pointer;
+			color: #666;
+		}
+
+		.close-share:hover {
+			color: #000;
+		}
+
+		.share-form {
+			margin-bottom: 1.5rem;
+		}
+
+		.form-group {
+			margin-bottom: 1rem;
+		}
+
+		.form-group label {
+			display: block;
+			margin-bottom: 0.5rem;
+			color: #333;
+			font-weight: 500;
+		}
+
+		.form-group select,
+		.form-group input {
+			width: 100%;
+			padding: 0.8rem;
+			border: 1px solid #ddd;
+			border-radius: 8px;
+			font-size: 1rem;
+		}
+
+		.share-submit-btn {
+			background: #667eea;
+			color: white;
+			border: none;
+			padding: 0.8rem 2rem;
+			border-radius: 25px;
+			cursor: pointer;
+			font-size: 1rem;
+			width: 100%;
+			transition: all 0.3s;
+		}
+
+		.share-submit-btn:hover {
+			background: #764ba2;
+		}
+
+		.shared-list {
+			margin-top: 1.5rem;
+		}
+
+		.shared-list h3 {
+			margin-bottom: 1rem;
+			color: #333;
+		}
+
+		.shared-item {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			padding: 0.8rem;
+			background: #f5f5f5;
+			border-radius: 8px;
+			margin-bottom: 0.5rem;
+		}
+
+		.shared-user {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.permission-badge {
+			padding: 0.3rem 0.8rem;
+			border-radius: 15px;
+			font-size: 0.8rem;
+			font-weight: 500;
+		}
+
+		.badge-view {
+			background: #e3f2fd;
+			color: #1976d2;
+		}
+
+		.badge-edit {
+			background: #fff3e0;
+			color: #f57c00;
+		}
+
+		.badge-owner {
+			background: #e8f5e9;
+			color: #388e3c;
+		}
+
+		.unshare-btn {
+			background: #f44336;
+			color: white;
+			border: none;
+			padding: 0.4rem 0.8rem;
+			border-radius: 5px;
+			cursor: pointer;
+			font-size: 0.85rem;
+		}
+
+		.unshare-btn:hover {
+			background: #d32f2f;
+		}
+
+		.shared-badge {
+			position: absolute;
+			top: 10px;
+			right: 10px;
+			background: rgba(255, 152, 0, 0.9);
+			color: white;
+			padding: 0.3rem 0.6rem;
+			border-radius: 15px;
+			font-size: 0.75rem;
+			font-weight: bold;
+		}
+
+		.owner-badge {
+			position: absolute;
+			top: 10px;
+			left: 10px;
+			background: rgba(76, 175, 80, 0.9);
+			color: white;
+			padding: 0.3rem 0.6rem;
+			border-radius: 15px;
+			font-size: 0.75rem;
+			font-weight: bold;
+		}
+
+		.encrypted-badge {
+			position: absolute;
+			bottom: 10px;
+			right: 10px;
+			background: rgba(33, 150, 243, 0.9);
+			color: white;
+			padding: 0.3rem 0.6rem;
+			border-radius: 15px;
+			font-size: 0.7rem;
+			font-weight: bold;
+			display: flex;
+			align-items: center;
+			gap: 0.3rem;
+		}
+
+		.tabs-container {
+			background: white;
+			box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+			position: sticky;
+			top: 73px;
+			z-index: 99;
+			padding: 0 2rem;
+		}
+
+		.tabs {
+			display: flex;
+			gap: 0.5rem;
+			max-width: 1400px;
+			margin: 0 auto;
+			border-bottom: 2px solid #f0f0f0;
+		}
+
+		.tab {
+			padding: 1.2rem 2.5rem;
+			cursor: pointer;
+			border: none;
+			background: transparent;
+			font-size: 1rem;
+			font-weight: 600;
+			color: #666;
+			transition: all 0.3s ease;
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.7rem;
+			border-radius: 0;
+		}
+
+		.tab::after {
+			content: '';
+			position: absolute;
+			bottom: -2px;
+			left: 0;
+			width: 100%;
+			height: 3px;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			transform: scaleX(0);
+			transition: transform 0.3s ease;
+		}
+
+		.tab i {
+			font-size: 1.2rem;
+			transition: all 0.3s ease;
+		}
+
+		.tab.active {
+			background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+			color: #667eea;
+		}
+
+		.tab.active::after {
+			transform: scaleX(1);
+		}
+
+		.tab.active i {
+			color: #667eea;
+			transform: scale(1.15);
+		}
+
+		.tab:hover:not(.active) {
+			background: rgba(102, 126, 234, 0.05);
+			color: #667eea;
+		}
+
+		.tab:hover:not(.active)::after {
+			transform: scaleX(0.5);
+		}
+
+		.tab-badge {
+			background: #667eea;
+			color: white;
+			padding: 0.25rem 0.7rem;
+			border-radius: 20px;
+			font-size: 0.8rem;
+			font-weight: 700;
+			min-width: 28px;
+			text-align: center;
+		}
+
+		.tab.active .tab-badge {
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+		}
+
+		.tab:hover:not(.active) .tab-badge {
+			background: #764ba2;
+			box-shadow: 0 2px 6px rgba(118, 75, 162, 0.25);
+		}
+
+		.tab-content {
+			display: none;
+			animation: fadeIn 0.4s ease-in;
+		}
+
+		@keyframes fadeIn {
+			from {
+				opacity: 0;
+				transform: translateY(10px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.tab-content.active {
+			display: block;
+		}
+
+		/* Mobile Responsive Styles */
+		@media (max-width: 768px) {
+			.container {
+				padding: 0 1rem;
+				margin: 1rem auto;
+			}
+
+			.header {
+				padding: 1rem;
+				flex-direction: row;
+				flex-wrap: wrap;
+			}
+
+			.header-left {
+				flex: 1;
+				min-width: 150px;
+			}
+
+			.header-title {
+				font-size: 1.2rem;
+			}
+
+			.user-info {
+				gap: 0.5rem;
+				font-size: 0.9rem;
+			}
+
+			.user-info span {
+				display: none;
+			}
+
+			.logout-btn {
+				padding: 0.5rem 1rem;
+				font-size: 0.85rem;
+			}
+
+			.tabs-container {
+				top: 60px;
+				padding: 0 0.5rem;
+			}
+
+			.tabs {
+				gap: 0.25rem;
+				overflow-x: auto;
+				-webkit-overflow-scrolling: touch;
+				scrollbar-width: none;
+			}
+
+			.tabs::-webkit-scrollbar {
+				display: none;
+			}
+
+			.tab {
+				padding: 1rem 1.5rem;
+				font-size: 0.9rem;
+				white-space: nowrap;
+				min-width: auto;
+			}
+
+			.tab span:not(.tab-badge) {
+				display: none;
+			}
+
+			.tab i {
+				font-size: 1.3rem;
+				margin: 0;
+			}
+
+			.tab-badge {
+				position: absolute;
+				top: 0.5rem;
+				right: 0.5rem;
+				padding: 0.2rem 0.5rem;
+				font-size: 0.7rem;
+				min-width: 20px;
+			}
+
+			.stats-grid {
+				grid-template-columns: repeat(2, 1fr);
+				gap: 1rem;
+			}
+
+			.stat-card {
+				padding: 1rem;
+			}
+
+			.stat-icon {
+				font-size: 1.5rem;
+			}
+
+			.stat-value {
+				font-size: 1.5rem;
+			}
+
+			.stat-label {
+				font-size: 0.8rem;
+			}
+
+			.upload-section {
+				padding: 1.5rem 1rem;
+				margin-bottom: 1.5rem;
+			}
+
+			.section-title {
+				font-size: 1.2rem;
+			}
+
+			.upload-area {
+				padding: 1.5rem 1rem;
+			}
+
+			.upload-icon {
+				font-size: 2.5rem;
+			}
+
+			.upload-area h3 {
+				font-size: 1rem;
+			}
+
+			.upload-btn {
+				padding: 0.7rem 1.5rem;
+				font-size: 0.9rem;
+			}
+
+			.files-section {
+				padding: 1.5rem 1rem;
+			}
+
+			.files-grid {
+				grid-template-columns: 1fr;
+				gap: 1rem;
+			}
+
+			.file-card {
+				max-width: 100%;
+			}
+
+			.file-preview {
+				height: 200px;
+			}
+
+			.file-icon {
+				font-size: 3rem;
+			}
+
+			.file-name {
+				font-size: 0.9rem;
+			}
+
+			.file-size {
+				font-size: 0.8rem;
+			}
+
+			.file-actions {
+				flex-direction: column;
+				gap: 0.5rem;
+			}
+
+			.action-btn {
+				width: 100% !important;
+			}
+
+			.share-modal-content {
+				width: 95%;
+				margin: 2rem auto;
+				padding: 1.5rem;
+			}
+
+			.share-header h2 {
+				font-size: 1.2rem;
+			}
+
+			.modal-content {
+				width: 95%;
+				max-width: none;
+				margin: 2rem auto;
+			}
+
+			#modalContent iframe {
+				height: 400px !important;
+			}
+
+			.empty-state {
+				padding: 2rem 1rem;
+			}
+
+			.empty-icon {
+				font-size: 3rem;
+			}
+
+			.empty-state h3 {
+				font-size: 1.2rem;
+			}
+		}
+
+		/* Tablet Responsive Styles */
+		@media (min-width: 769px) and (max-width: 1024px) {
+			.container {
+				padding: 0 1.5rem;
+			}
+
+			.stats-grid {
+				grid-template-columns: repeat(2, 1fr);
+			}
+
+			.files-grid {
+				grid-template-columns: repeat(2, 1fr);
+			}
+
+			.tab {
+				padding: 1rem 1.5rem;
+			}
+		}
+
+		/* Large Desktop Styles */
+		@media (min-width: 1440px) {
+			.container {
+				max-width: 1600px;
+			}
+
+			.files-grid {
+				grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+			}
+		}
+
+		/* Touch Device Optimizations */
+		@media (hover: none) and (pointer: coarse) {
+			.action-btn {
+				padding: 0.8rem;
+				font-size: 0.9rem;
+			}
+
+			.tab {
+				min-height: 48px;
+			}
+
+			.upload-area {
+				min-height: 150px;
+			}
+		}
+	</style>
+</head>
+
+<body style="background: #f0f2f5;">
+
+	<div class="header">
+		<div class="header-left">
+			<div class="header-title"><i class="fas fa-cloud"></i> Secure Cloud File Sharing</div>
+		</div>
+		<div class="user-info">
+			<div class="user-avatar">{{name[0].upper()}}</div>
+			<span style="font-weight: 500;">{{name}}</span>
+			<a href="/logout" style="text-decoration: none;">
+				<button class="logout-btn">
+					<i class="fas fa-sign-out-alt"></i> Logout
+				</button>
+			</a>
+		</div>
+	</div>
+
+	<!-- Navigation Tabs -->
+	<div class="tabs-container">
+		<div class="tabs">
+			<button class="tab active" onclick="switchTab('upload')">
+				<i class="fas fa-cloud-upload-alt"></i>
+				<span>Upload Files</span>
+			</button>
+			<button class="tab" onclick="switchTab('myfiles')">
+				<i class="fas fa-folder-open"></i>
+				<span>My Files</span>
+				<span class="tab-badge">{{nf}}</span>
+			</button>
+			<button class="tab" onclick="switchTab('shared')">
+				<i class="fas fa-users"></i>
+				<span>Shared With Me</span>
+				<span class="tab-badge">{{shared_files|length}}</span>
+			</button>
+			<button class="tab" onclick="switchTab('aws-access')">
+				<i class="fab fa-aws"></i>
+				<span>AWS Console Access</span>
+			</button>
+		</div>
+	</div>
+
+	<div class="container">
+		<div id="upload-tab" class="tab-content active">
+			<!-- Statistics Cards -->
+			<div class="stats-grid">
+				<div class="stat-card">
+					<div class="stat-icon">📁</div>
+					<div class="stat-value">{{nf}}</div>
+					<div class="stat-label">My Files</div>
+				</div>
+				<div class="stat-card">
+					<div class="stat-icon">🤝</div>
+					<div class="stat-value">{{shared_files|length}}</div>
+					<div class="stat-label">Shared With Me</div>
+				</div>
+				<div class="stat-card">
+					<div class="stat-icon">💾</div>
+					<div class="stat-value">{{space}} MB</div>
+					<div class="stat-label">Storage Used</div>
+				</div>
+				<div class="stat-card">
+					<div class="stat-icon">✨</div>
+					<div class="stat-value">
+						<script>document.write(Math.floor((25 - ({{ space }}) / 1024) * 100)/100);</script> GB
+					</div>
+					<div class="stat-label">Available Space</div>
+				</div>
+			</div>
+
+			<div class="upload-section">
+				<h2 class="section-title"><i class="fas fa-cloud-upload-alt"></i> Upload Files</h2>
+				<div
+					style="background: #e3f2fd; padding: 1rem; border-radius: 10px; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+					<i class="fas fa-shield-alt" style="color: #2196F3; font-size: 1.2rem;"></i>
+					<span style="color: #1976d2; font-size: 0.9rem;">
+						<strong>🔒 Security Enabled:</strong> All files are encrypted with AES-256 encryption before
+						storage
+					</span>
+				</div>
+				<form method="POST" action="/upload/{{username}}/{{password}}/file" enctype="multipart/form-data"
+					id="uploadForm">
+					<div class="upload-area" onclick="document.getElementById('fileInput').click()">
+						<div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+						<h3>Click to select files or drag and drop</h3>
+						<p style="color: #666; margin-top: 0.5rem;">Maximum file size: 2GB</p>
+						<input type="file" name="files[]" multiple id="fileInput" style="display:none;"
+							onchange="showSelectedFiles()">
+					</div>
+					<center>
+						<button type="button" onclick="uploadWithProgress()" id="uploadBtn" class="upload-btn">
+							<i class="fas fa-upload"></i> <span id="uploadBtnText">Upload Files</span>
+						</button>
+
+
+						<!-- Selected Files List -->
+						<div id="fileList" class="file-list"></div>
+
+						<!-- Progress Bar -->
+						<div id="uploadProgressContainer" class="upload-progress-container">
+							<div class="upload-progress-bar">
+								<div id="uploadProgressFill" class="upload-progress-fill" style="width: 0%">0%</div>
+							</div>
+							<div id="uploadStatus" class="upload-status">Preparing upload...</div>
+						</div>
+
+						<!-- Success Message -->
+						<div id="uploadSuccess" class="upload-success">
+							<i class="fas fa-check-circle"></i>
+							<span>Files uploaded and encrypted successfully!</span>
+						</div>
+
+						<!-- Error Message -->
+						<div id="uploadError" class="upload-error">
+							<i class="fas fa-exclamation-circle"></i>
+							<span id="uploadErrorText">Upload failed. Please try again.</span>
+						</div>
+					</center>
+				</form>
+			</div>
+		</div>
+
+		<!-- My Files Tab -->
+		<div id="myfiles-tab" class="tab-content">
+			<div class="files-section">
+				{% if files %}
+				<div class="files-grid">
+					{% for i in files %}
+					<div class="file-card">
+						<div class="file-preview" onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
+							{% if i.shared_count > 0 %}
+							<div class="shared-badge"><i class="fas fa-users"></i> {{i.shared_count}}</div>
+							{% endif %}
+							<div class="encrypted-badge">
+								<i class="fas fa-lock"></i> Encrypted
+							</div>
+							{% if i.name.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp')) %}
+							<img src="/preview/{{username}}/{{password}}/name/{{i.name}}" alt="{{i.name}}">
+							{% elif i.name.lower().endswith(('.pdf')) %}
+							<i class="file-icon fas fa-file-pdf"></i>
+							{% elif i.name.lower().endswith(('.doc', '.docx')) %}
+							<i class="file-icon fas fa-file-word"></i>
+							{% elif i.name.lower().endswith(('.ppt', '.pptx')) %}
+							<i class="file-icon fas fa-file-powerpoint"></i>
+							{% elif i.name.lower().endswith(('.xls', '.xlsx')) %}
+							<i class="file-icon fas fa-file-excel"></i>
+							{% elif i.name.lower().endswith(('.mp4', '.avi', '.mov', '.mkv')) %}
+							<i class="file-icon fas fa-file-video"></i>
+							{% elif i.name.lower().endswith(('.mp3', '.wav', '.ogg')) %}
+							<i class="file-icon fas fa-file-audio"></i>
+							{% elif i.name.lower().endswith(('.zip', '.rar', '.7z')) %}
+							<i class="file-icon fas fa-file-archive"></i>
+							{% elif i.name.lower().endswith(('.txt', '.md')) %}
+							<i class="file-icon fas fa-file-alt"></i>
+							{% else %}
+							<i class="file-icon fas fa-file"></i>
+							{% endif %}
+						</div>
+						<div class="file-info">
+							<div class="file-name" title="{{i.name}}">{{i.name}}</div>
+							<div class="file-size"><i class="fas fa-hdd"></i> {{i.size}}</div>
+							<div class="file-actions">
+								<button class="action-btn preview-btn"
+									onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
+									<i class="fas fa-eye"></i>
+								</button>
+								<button class="action-btn share-btn"
+									onclick="openShareModal('{{i.name}}', {{i.shared_with|tojson}})">
+									<i class="fas fa-share-alt"></i>
+								</button>
+								<a href="/download/{{username}}/{{password}}/name/{{i.name}}" style="flex: 1;">
+									<button class="action-btn download-btn" style="width: 100%;">
+										<i class="fas fa-download"></i>
+									</button>
+								</a>
+								<a href="/delete/{{username}}/{{password}}/name/{{i.name}}"
+									onclick="return confirm('Delete this file?')" style="flex: 1;">
+									<button class="action-btn delete-btn" style="width: 100%;">
+										<i class="fas fa-trash"></i>
+									</button>
+								</a>
+							</div>
+						</div>
+					</div>
+					{% endfor %}
+				</div>
+				{% else %}
+				<div class="empty-state">
+					<div class="empty-icon"><i class="fas fa-folder-open"></i></div>
+					<h3>No files yet</h3>
+					<p>Upload your first file to get started!</p>
+				</div>
+				{% endif %}
+			</div>
+		</div>
+
+		<!-- Shared With Me Tab -->
+		<div id="shared-tab" class="tab-content">
+			<div class="files-section">
+				{% if shared_files %}
+				<div class="files-grid">
+					{% for i in shared_files %}
+					<div class="file-card">
+						<div class="file-preview" onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
+							<div class="owner-badge">
+								<i class="fas fa-user"></i> {{i.owner}}
+							</div>
+							<div class="permission-badge badge-{{i.permission}}"
+								style="position: absolute; top: 10px; right: 10px;">
+								{% if i.permission == 'view' %}
+								<i class="fas fa-eye"></i> View
+								{% elif i.permission == 'edit' %}
+								<i class="fas fa-edit"></i> Edit
+								{% else %}
+								<i class="fas fa-crown"></i> Owner
+								{% endif %}
+							</div>
+							<div class="encrypted-badge">
+								<i class="fas fa-lock"></i> Encrypted
+							</div>
+							{% if i.name.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp')) %}
+							<img src="/preview/{{i.owner}}/{{password}}/name/{{i.name}}" alt="{{i.name}}">
+							{% elif i.name.lower().endswith(('.pdf')) %}
+							<i class="file-icon fas fa-file-pdf"></i>
+							{% elif i.name.lower().endswith(('.doc', '.docx')) %}
+							<i class="file-icon fas fa-file-word"></i>
+							{% elif i.name.lower().endswith(('.ppt', '.pptx')) %}
+							<i class="file-icon fas fa-file-powerpoint"></i>
+							{% elif i.name.lower().endswith(('.xls', '.xlsx')) %}
+							<i class="file-icon fas fa-file-excel"></i>
+							{% elif i.name.lower().endswith(('.mp4', '.avi', '.mov', '.mkv')) %}
+							<i class="file-icon fas fa-file-video"></i>
+							{% elif i.name.lower().endswith(('.mp3', '.wav', '.ogg')) %}
+							<i class="file-icon fas fa-file-audio"></i>
+							{% elif i.name.lower().endswith(('.zip', '.rar', '.7z')) %}
+							<i class="file-icon fas fa-file-archive"></i>
+							{% elif i.name.lower().endswith(('.txt', '.md')) %}
+							<i class="file-icon fas fa-file-alt"></i>
+							{% else %}
+							<i class="file-icon fas fa-file"></i>
+							{% endif %}
+						</div>
+						<div class="file-info">
+							<div class="file-name" title="{{i.name}}">{{i.name}}</div>
+							<div class="file-size"><i class="fas fa-hdd"></i> {{i.size}} • Owner: {{i.owner}}</div>
+							<div class="file-actions">
+								<button class="action-btn preview-btn"
+									onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
+									<i class="fas fa-eye"></i> Preview
+								</button>
+								<a href="/download_shared/{{i.owner}}/name/{{i.name}}" style="flex: 1;">
+									<button class="action-btn download-btn" style="width: 100%;">
+										<i class="fas fa-download"></i> Download
+									</button>
+								</a>
+							</div>
+						</div>
+					</div>
+					{% endfor %}
+				</div>
+				{% else %}
+				<div class="empty-state">
+					<div class="empty-icon"><i class="fas fa-share-alt"></i></div>
+					<h3>No shared files</h3>
+					<p>Files shared with you will appear here</p>
+				</div>
+				{% endif %}
+			</div>
+		</div>
+
+		<!-- AWS Console Access Tab -->
+		<div id="aws-access-tab" class="tab-content">
+			<div style="max-width: 900px; margin: 0 auto;">
+				<h2 class="section-title"><i class="fab fa-aws"></i> AWS Console Access</h2>
+
+				<!-- Info Banner -->
+				<div
+					style="background: linear-gradient(135deg, #FF9900 0%, #FF6600 100%); color: white; padding: 2rem; border-radius: 15px; margin-bottom: 2rem; box-shadow: 0 4px 15px rgba(255, 153, 0, 0.4);">
+					<div style="display: flex; align-items: start; gap: 1rem;">
+						<i class="fab fa-aws" style="font-size: 3rem;"></i>
+						<div>
+							<h3 style="margin: 0 0 0.5rem 0; font-size: 1.3rem;">Access Your S3 Files on AWS Console
+							</h3>
+							<p style="margin: 0; line-height: 1.7; opacity: 0.95; font-size: 1rem;">
+								You have been assigned an IAM user with console access to view your encrypted files on
+								S3.
+								Your files are stored at: <strong>s3://{{bucket_name}}/{{username}}/</strong>
+							</p>
+						</div>
+					</div>
+				</div>
+
+				<!-- Console Login Card -->
+				<div
+					style="background: white; border-radius: 15px; padding: 2.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem;">
+					<h3
+						style="color: #333; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.3rem;">
+						<i class="fas fa-sign-in-alt" style="color: #FF9900;"></i>
+						AWS Console Login Credentials
+					</h3>
+
+					<div
+						style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-left: 5px solid #FF9900; padding: 2rem; border-radius: 10px; margin-bottom: 1.5rem;">
+						<div style="margin-bottom: 1.5rem;">
+							<label
+								style="display: block; color: #666; font-size: 0.9rem; margin-bottom: 0.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+								<i class="fas fa-user"></i> IAM Username
+							</label>
+							<div style="display: flex; align-items: center; gap: 0.5rem;">
+								<code id="iam-username"
+									style="flex: 1; background: white; padding: 1rem; border-radius: 8px; font-size: 1rem; border: 2px solid #dee2e6; font-weight: 600; color: #2c3e50;">Loading...</code>
+								<button onclick="copyToClipboard('iam-username')"
+									style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 1rem 1.2rem; border-radius: 8px; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);"
+									onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.4)'"
+									onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(102, 126, 234, 0.3)'">
+									<i class="fas fa-copy"></i>
+								</button>
+							</div>
+						</div>
+
+						<div style="margin-bottom: 1.5rem;">
+							<label
+								style="display: block; color: #666; font-size: 0.9rem; margin-bottom: 0.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+								<i class="fab fa-aws"></i> Console Password
+							</label>
+							<div style="display: flex; align-items: center; gap: 0.5rem;">
+								<code id="console-password"
+									style="flex: 1; background: white; padding: 1rem; border-radius: 8px; font-size: 1rem; border: 2px solid #dee2e6; filter: blur(4px); transition: filter 0.3s; font-weight: 600; color: #2c3e50;">••••••••••••••••••••</code>
+								<button onclick="togglePasswordVisibility()" id="toggle-password-btn"
+									style="background: linear-gradient(135deg, #FF9900 0%, #FF6600 100%); color: white; border: none; padding: 1rem 1.2rem; border-radius: 8px; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(255, 153, 0, 0.3);"
+									onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(255, 153, 0, 0.4)'"
+									onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(255, 153, 0, 0.3)'">
+									<i class="fas fa-eye"></i>
+								</button>
+								<button onclick="copyToClipboard('console-password')"
+									style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 1rem 1.2rem; border-radius: 8px; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);"
+									onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.4)'"
+									onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(102, 126, 234, 0.3)'">
+									<i class="fas fa-copy"></i>
+								</button>
+							</div>
+						</div>
+
+						<div>
+							<label
+								style="display: block; color: #666; font-size: 0.9rem; margin-bottom: 0.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
+								<i class="fas fa-link"></i> Console Sign-in URL
+							</label>
+							<div style="display: flex; align-items: center; gap: 0.5rem;">
+								<code id="console-url"
+									style="flex: 1; background: white; padding: 1rem; border-radius: 8px; font-size: 0.9rem; border: 2px solid #dee2e6; font-weight: 500; color: #667eea; overflow: hidden; text-overflow: ellipsis;">Loading...</code>
+								<button onclick="copyToClipboard('console-url')"
+									style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 1rem 1.2rem; border-radius: 8px; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);"
+									onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(102, 126, 234, 0.4)'"
+									onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(102, 126, 234, 0.3)'">
+									<i class="fas fa-copy"></i>
+								</button>
+								<a href="#" id="console-url-link" target="_blank" style="text-decoration: none;">
+									<button
+										style="background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%); color: white; border: none; padding: 1rem 1.2rem; border-radius: 8px; cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3); display: flex; align-items: center; gap: 0.5rem;"
+										onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 4px 12px rgba(76, 175, 80, 0.4)'"
+										onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 8px rgba(76, 175, 80, 0.3)'">
+										<i class="fas fa-external-link-alt"></i>
+									</button>
+								</a>
+							</div>
+						</div>
+					</div>
+
+					<div
+						style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 1.2rem; border-radius: 8px;">
+						<div style="display: flex; gap: 0.7rem; color: #856404;">
+							<i class="fas fa-shield-alt" style="margin-top: 0.2rem; font-size: 1.2rem;"></i>
+							<div style="font-size: 0.95rem; line-height: 1.6;">
+								<strong>Security Reminder:</strong> Never share your console password. These credentials
+								give view-only access to your S3 files through AWS Console.
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Quick Access Guide -->
+				<div
+					style="background: white; border-radius: 15px; padding: 2.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1); margin-bottom: 2rem;">
+					<h3
+						style="color: #333; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.3rem;">
+						<i class="fas fa-rocket" style="color: #FF9900;"></i>
+						Quick Access Steps
+					</h3>
+
+					<div style="display: grid; gap: 1.5rem;">
+						<div
+							style="display: flex; gap: 1rem; align-items: start; background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); padding: 1.5rem; border-radius: 10px; border-left: 4px solid #2196F3;">
+							<div
+								style="background: #2196F3; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; flex-shrink: 0;">
+								1</div>
+							<div>
+								<strong
+									style="color: #1565c0; font-size: 1.05rem; display: block; margin-bottom: 0.5rem;">Open
+									AWS Console</strong>
+								<p style="margin: 0; color: #0d47a1; line-height: 1.6;">Click the sign-in URL above or
+									copy it to your browser</p>
+							</div>
+						</div>
+
+						<div
+							style="display: flex; gap: 1rem; align-items: start; background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); padding: 1.5rem; border-radius: 10px; border-left: 4px solid #4CAF50;">
+							<div
+								style="background: #4CAF50; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; flex-shrink: 0;">
+								2</div>
+							<div>
+								<strong
+									style="color: #2e7d32; font-size: 1.05rem; display: block; margin-bottom: 0.5rem;">Sign
+									In with IAM Credentials</strong>
+								<p style="margin: 0; color: #1b5e20; line-height: 1.6;">Enter your IAM username and
+									console password from above</p>
+							</div>
+						</div>
+
+						<div
+							style="display: flex; gap: 1rem; align-items: start; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); padding: 1.5rem; border-radius: 10px; border-left: 4px solid #FF9800;">
+							<div
+								style="background: #FF9800; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; flex-shrink: 0;">
+								3</div>
+							<div>
+								<strong
+									style="color: #e65100; font-size: 1.05rem; display: block; margin-bottom: 0.5rem;">Navigate
+									to S3</strong>
+								<p style="margin: 0; color: #bf360c; line-height: 1.6;">Go to Services → S3 →
+									<strong>{{bucket_name}}</strong> → <strong>{{username}}/</strong></p>
+							</div>
+						</div>
+
+						<div
+							style="display: flex; gap: 1rem; align-items: start; background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); padding: 1.5rem; border-radius: 10px; border-left: 4px solid #9C27B0;">
+							<div
+								style="background: #9C27B0; color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; flex-shrink: 0;">
+								4</div>
+							<div>
+								<strong
+									style="color: #6a1b9a; font-size: 1.05rem; display: block; margin-bottom: 0.5rem;">View
+									Your Encrypted Files</strong>
+								<p style="margin: 0; color: #4a148c; line-height: 1.6;">Your files have <code
+										style="background: rgba(156, 39, 176, 0.1); padding: 0.2rem 0.4rem; border-radius: 4px;">.enc</code>
+									extension - they're encrypted and secure!</p>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- Important Notes -->
+				<div
+					style="background: white; border-radius: 15px; padding: 2.5rem; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+					<h3
+						style="color: #333; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.3rem;">
+						<i class="fas fa-info-circle" style="color: #2196F3;"></i>
+						Important Information
+					</h3>
+
+					<div
+						style="background: #e3f2fd; border-left: 4px solid #2196F3; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+						<h4 style="color: #1565c0; margin: 0 0 1rem 0; font-size: 1.1rem;"><i
+								class="fas fa-check-circle"></i> What You Can Do:</h4>
+						<ul style="margin: 0; padding-left: 1.5rem; color: #0d47a1; line-height: 2;">
+							<li>✓ View your encrypted files in S3 Console</li>
+							<li>✓ Check file sizes and upload timestamps</li>
+							<li>✓ Monitor your storage usage</li>
+							<li>✓ Verify backup integrity</li>
+						</ul>
+					</div>
+
+					<div
+						style="background: #ffebee; border-left: 4px solid #f44336; padding: 1.5rem; border-radius: 8px;">
+						<h4 style="color: #c62828; margin: 0 0 1rem 0; font-size: 1.1rem;"><i
+								class="fas fa-exclamation-triangle"></i> Important Limitations:</h4>
+						<ul style="margin: 0; padding-left: 1.5rem; color: #b71c1c; line-height: 2;">
+							<li><strong>Files are encrypted:</strong> All files have <code
+									style="background: rgba(244, 67, 54, 0.1); padding: 0.2rem 0.4rem; border-radius: 4px;">.enc</code>
+								extension and cannot be opened directly</li>
+							<li><strong>Download through this app:</strong> Use this application to download and
+								auto-decrypt files</li>
+							<li><strong>Folder isolation:</strong> You can only access <code
+									style="background: rgba(244, 67, 54, 0.1); padding: 0.2rem 0.4rem; border-radius: 4px;">{{username}}/</code>
+								folder</li>
+							<li><strong>View-only:</strong> Console access is read-only. Upload/delete files through
+								this app only</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Share Modal -->
+	<div id="shareModal" class="share-modal">
+		<div class="share-modal-content">
+			<div class="share-header">
+				<h2><i class="fas fa-share-alt"></i> Share File</h2>
+				<span class="close-share" onclick="closeShareModal()">&times;</span>
+			</div>
+			<div class="share-form">
+				<div class="form-group">
+					<label>Share with:</label>
+					<select id="shareUser">
+						<option value="">Select a user...</option>
+						{% for user in all_users %}
+						<option value="{{user}}">{{user}}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="form-group">
+					<label>Permission:</label>
+					<select id="sharePermission">
+						<option value="view">View Only</option>
+						<option value="edit">Can Edit</option>
+					</select>
+				</div>
+				<button class="share-submit-btn" onclick="submitShare()">
+					<i class="fas fa-share"></i> Share File
+				</button>
+			</div>
+			<div class="shared-list" id="sharedList"></div>
+		</div>
+	</div>
+
+	<!-- Preview Modal -->
+	<div id="previewModal" class="modal" onclick="closeModal()">
+		<span class="modal-close" onclick="closeModal()">&times;</span>
+		<div id="modalContent" style="text-align: center; padding: 2rem;">
+		</div>
+	</div>
+
+	<script>
+		var limit = 25600 - {{ space }};
+		var currentFileName = '';
+		var currentSharedWith = [];
+
+		document.getElementById("fileInput").oninput = k;
+
+		function k() {
+			var n = 0;
+			var si = [];
+			var cn = [];
+			while (n < document.getElementById("fileInput").files.length) {
+				if ((document.getElementById("fileInput").files[n].size / 1024 / 1024) > 2048) {
+					cn.push(false);
+				}
+				si.push(document.getElementById("fileInput").files[n].size / 1024 / 1024)
+				n = n + 1
+			}
+			var total = 0;
+			for (var i = 0; i < si.length; i++) {
+				total = total + si[i];
+			}
+			if (total > limit) {
+				alert("Storage is not available. Upload less or smaller files.");
+				document.getElementById("fileInput").value = null;
+			} else {
+				if (cn[0] == false) {
+					alert("File size should not be greater than 2GB");
+					document.getElementById("fileInput").value = null;
+				}
+			}
+		}
+
+		// Tab switching
+		function switchTab(tabName) {
+			var tabs = document.querySelectorAll('.tab');
+			var tabContents = document.querySelectorAll('.tab-content');
+
+			tabs.forEach(tab => tab.classList.remove('active'));
+			tabContents.forEach(content => content.classList.remove('active'));
+
+			event.target.classList.add('active');
+			document.getElementById(tabName + '-tab').classList.add('active');
+
+			// Load AWS credentials when switching to aws-access tab
+			if (tabName === 'aws-access') {
+				loadAWSCredentials();
+			}
+		}
+
+		// AWS Credentials Functions
+		let passwordVisible = false;
+		let actualPassword = '';
+		let actualConsoleUrl = '';
+
+		function loadAWSCredentials() {
+			fetch('/api/get-aws-credentials')
+				.then(response => response.json())
+				.then(data => {
+					if (data.success) {
+						document.getElementById('iam-username').textContent = data.iam_username;
+						actualPassword = data.console_password;
+						actualConsoleUrl = data.console_url;
+						document.getElementById('console-password').textContent = '••••••••••••••••••••••••••••••••••••••••';
+						document.getElementById('console-url').textContent = data.console_url;
+						document.getElementById('console-url-link').href = data.console_url;
+					} else {
+						document.getElementById('iam-username').textContent = 'Error: ' + data.error;
+						document.getElementById('console-password').textContent = 'Error loading credentials';
+						document.getElementById('console-url').textContent = 'Error loading URL';
+					}
+				})
+				.catch(error => {
+					console.error('Error loading credentials:', error);
+					document.getElementById('iam-username').textContent = 'Failed to load';
+					document.getElementById('console-password').textContent = 'Failed to load';
+					document.getElementById('console-url').textContent = 'Failed to load';
+				});
+		}
+
+		function togglePasswordVisibility() {
+			const passwordElement = document.getElementById('console-password');
+			const toggleBtn = document.getElementById('toggle-password-btn');
+
+			if (passwordVisible) {
+				passwordElement.style.filter = 'blur(4px)';
+				passwordElement.textContent = '••••••••••••••••••••••••••••••••••••••••';
+				toggleBtn.innerHTML = '<i class="fas fa-eye"></i>';
+				passwordVisible = false;
+			} else {
+				passwordElement.style.filter = 'none';
+				passwordElement.textContent = actualPassword;
+				toggleBtn.innerHTML = '<i class="fas fa-eye-slash"></i>';
+				passwordVisible = true;
+			}
+		}
+
+		function copyToClipboard(elementId) {
+			const element = document.getElementById(elementId);
+			let textToCopy = element.textContent;
+
+			// If copying password and it's hidden, use actual value
+			if (elementId === 'console-password' && !passwordVisible) {
+				textToCopy = actualPassword;
+			}
+			// If copying console URL, use actual value
+			if (elementId === 'console-url') {
+				textToCopy = actualConsoleUrl;
+			}
+
+			navigator.clipboard.writeText(textToCopy).then(() => {
+				// Show success feedback
+				const originalBg = element.style.background;
+				element.style.background = '#d4edda';
+				element.style.borderColor = '#4CAF50';
+				setTimeout(() => {
+					element.style.background = originalBg;
+					element.style.borderColor = '#dee2e6';
+				}, 600);
+			}).catch(err => {
+				console.error('Failed to copy:', err);
+				alert('Failed to copy to clipboard');
+			});
+		}
+
+
+		// Share Modal Functions
+		function openShareModal(fileName, sharedWith) {
+			currentFileName = fileName;
+			currentSharedWith = sharedWith || [];
+			document.getElementById('shareModal').style.display = 'block';
+			updateSharedList();
+		}
+
+		function closeShareModal() {
+			document.getElementById('shareModal').style.display = 'none';
+			currentFileName = '';
+			currentSharedWith = [];
+		}
+
+		function updateSharedList() {
+			var listHtml = '';
+			if (currentSharedWith.length > 0) {
+				listHtml = '<h3>Shared with:</h3>';
+				currentSharedWith.forEach(function (user) {
+					listHtml += `
+				<div class="shared-item">
+					<div class="shared-user">
+						<i class="fas fa-user"></i>
+						<span>${user}</span>
+					</div>
+					<button class="unshare-btn" onclick="unshareFile('${user}')">
+						<i class="fas fa-times"></i> Remove
+					</button>
+				</div>
+			`;
+				});
+			}
+			document.getElementById('sharedList').innerHTML = listHtml;
+		}
+
+		function submitShare() {
+			var shareUser = document.getElementById('shareUser').value;
+			var permission = document.getElementById('sharePermission').value;
+
+			if (!shareUser) {
+				alert('Please select a user to share with');
+				return;
+			}
+
+			if (currentSharedWith.includes(shareUser)) {
+				alert('File is already shared with this user');
+				return;
+			}
+
+			fetch('/share', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({
+					owner: '{{username}}',
+					password: '{{password}}',
+					filename: currentFileName,
+					share_with: shareUser,
+					permission: permission
+				})
+			})
+				.then(response => response.json())
+				.then(data => {
+					if (data.success) {
+						currentSharedWith.push(shareUser);
+						updateSharedList();
+						document.getElementById('shareUser').value = '';
+						alert('File shared successfully!');
+					} else {
+						alert('Error: ' + data.message);
+					}
+				})
+				.catch(error => {
+					alert('Error sharing file');
+					console.error('Error:', error);
+				});
+		}
+
+		function unshareFile(user) {
+			if (!confirm(`Remove sharing with ${user}?`)) {
+				return;
+			}
+
+			fetch('/unshare', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({
+					owner: '{{username}}',
+					password: '{{password}}',
+					filename: currentFileName,
+					unshare_with: user
+				})
+			})
+				.then(response => response.json())
+				.then(data => {
+					if (data.success) {
+						currentSharedWith = currentSharedWith.filter(u => u !== user);
+						updateSharedList();
+						alert('Sharing removed successfully!');
+					} else {
+						alert('Error: ' + data.message);
+					}
+				})
+				.catch(error => {
+					alert('Error removing share');
+					console.error('Error:', error);
+				});
+		}
+
+		// File Preview with Office Documents Support
+		function previewFile(fileName, owner, password) {
+			var modal = document.getElementById("previewModal");
+			var modalContent = document.getElementById("modalContent");
+			var fileExt = fileName.split('.').pop().toLowerCase();
+			var previewUrl = "/preview/" + owner + "/" + password + "/name/" + encodeURIComponent(fileName);
+			var downloadUrl = (owner === '{{username}}') ?
+				"/download/" + owner + "/" + password + "/name/" + encodeURIComponent(fileName) :
+				"/download_shared/" + owner + "/name/" + encodeURIComponent(fileName);
+
+			modalContent.innerHTML = "";
+
+			if (['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', 'svg'].includes(fileExt)) {
+				modalContent.innerHTML = '<img class="modal-content" src="' + previewUrl + '" alt="' + fileName + '" style="max-width: 90%; max-height: 85vh;">';
+			}
+			else if (fileExt === 'pdf') {
+				modalContent.innerHTML = '<iframe src="' + previewUrl + '" style="width: 90%; height: 85vh; border: none; border-radius: 10px;"></iframe>';
+			}
+			// Office Documents Preview using Google Docs Viewer
+			else if (['doc', 'docx'].includes(fileExt)) {
+				var googleViewerUrl = 'https://docs.google.com/gview?url=' + encodeURIComponent(window.location.origin + downloadUrl) + '&embedded=true';
+				modalContent.innerHTML = `
+			<div style="background: white; padding: 2rem; border-radius: 10px; max-width: 90%; margin: 0 auto;">
+				<h3 style="color: #333; margin-bottom: 1rem;">
+					<i class="fas fa-file-word" style="color: #2b579a;"></i> ${fileName}
+				</h3>
+				<iframe src="${googleViewerUrl}" style="width: 100%; height: 75vh; border: 1px solid #ddd; border-radius: 8px;"></iframe>
+				<p style="color: #666; margin-top: 1rem; font-size: 0.9rem;">
+					<i class="fas fa-info-circle"></i> If the preview doesn't load, <a href="${downloadUrl}" style="color: #667eea;">download the file</a>
+				</p>
+			</div>
+		`;
+			}
+			else if (['ppt', 'pptx'].includes(fileExt)) {
+				var googleViewerUrl = 'https://docs.google.com/gview?url=' + encodeURIComponent(window.location.origin + downloadUrl) + '&embedded=true';
+				modalContent.innerHTML = `
+			<div style="background: white; padding: 2rem; border-radius: 10px; max-width: 90%; margin: 0 auto;">
+				<h3 style="color: #333; margin-bottom: 1rem;">
+					<i class="fas fa-file-powerpoint" style="color: #d24726;"></i> ${fileName}
+				</h3>
+				<iframe src="${googleViewerUrl}" style="width: 100%; height: 75vh; border: 1px solid #ddd; border-radius: 8px;"></iframe>
+				<p style="color: #666; margin-top: 1rem; font-size: 0.9rem;">
+					<i class="fas fa-info-circle"></i> If the preview doesn't load, <a href="${downloadUrl}" style="color: #667eea;">download the file</a>
+				</p>
+			</div>
+		`;
+			}
+			else if (['xls', 'xlsx'].includes(fileExt)) {
+				var googleViewerUrl = 'https://docs.google.com/gview?url=' + encodeURIComponent(window.location.origin + downloadUrl) + '&embedded=true';
+				modalContent.innerHTML = `
+			<div style="background: white; padding: 2rem; border-radius: 10px; max-width: 90%; margin: 0 auto;">
+				<h3 style="color: #333; margin-bottom: 1rem;">
+					<i class="fas fa-file-excel" style="color: #217346;"></i> ${fileName}
+				</h3>
+				<iframe src="${googleViewerUrl}" style="width: 100%; height: 75vh; border: 1px solid #ddd; border-radius: 8px;"></iframe>
+				<p style="color: #666; margin-top: 1rem; font-size: 0.9rem;">
+					<i class="fas fa-info-circle"></i> If the preview doesn't load, <a href="${downloadUrl}" style="color: #667eea;">download the file</a>
+				</p>
+			</div>
+		`;
+			}
+			else if (['mp4', 'webm', 'ogg', 'mov'].includes(fileExt)) {
+				modalContent.innerHTML = '<video class="modal-content" controls style="max-width: 90%; max-height: 85vh;"><source src="' + previewUrl + '"></video>';
+			}
+			else if (['mp3', 'wav', 'ogg'].includes(fileExt)) {
+				modalContent.innerHTML = `
+			<div style="background: white; padding: 3rem; border-radius: 10px;">
+				<h3 style="color: #333; margin-bottom: 2rem;">
+					<i class="fas fa-music" style="color: #667eea;"></i> ${fileName}
+				</h3>
+				<audio controls style="width: 80%;"><source src="${previewUrl}"></audio>
+			</div>
+		`;
+			}
+			else if (['txt', 'md', 'js', 'css', 'html', 'py', 'java', 'c', 'cpp', 'json', 'xml'].includes(fileExt)) {
+				fetch(previewUrl)
+					.then(response => response.text())
+					.then(data => {
+						modalContent.innerHTML = '<pre style="text-align: left; background: white; padding: 2rem; border-radius: 10px; max-height: 80vh; overflow: auto; color: #333; max-width: 90%; margin: 0 auto;">' + data.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</pre>';
+					})
+					.catch(error => {
+						modalContent.innerHTML = '<div style="color: white; padding: 3rem;"><i class="fas fa-exclamation-circle" style="font-size: 4rem; margin-bottom: 1rem;"></i><h2>Error loading preview</h2></div>';
+					});
+			}
+			else {
+				modalContent.innerHTML = `
+			<div style="color: white; padding: 3rem;">
+				<i class="fas fa-file" style="font-size: 4rem; margin-bottom: 1rem;"></i>
+				<h2>${fileName}</h2>
+				<p style="margin: 2rem 0;">Preview not available for this file type</p>
+				<a href="${downloadUrl}">
+					<button class="upload-btn">
+						<i class="fas fa-download"></i> Download File
+					</button>
+				</a>
+			</div>
+		`;
+			}
+
+			modal.style.display = "block";
+		}
+
+		function closeModal() {
+			document.getElementById("previewModal").style.display = "none";
+		}
+
+		// Close modals when clicking outside
+		window.onclick = function (event) {
+			if (event.target.id === 'shareModal') {
+				closeShareModal();
+			}
+		}
+
+		// Drag and drop functionality
+		var uploadArea = document.querySelector('.upload-area');
+
+		uploadArea.addEventListener('dragover', function (e) {
+			e.preventDefault();
+			uploadArea.style.background = '#f5f5ff';
+			uploadArea.style.borderColor = '#764ba2';
+		});
+
+		uploadArea.addEventListener('dragleave', function (e) {
+			e.preventDefault();
+			uploadArea.style.background = '';
+			uploadArea.style.borderColor = '#667eea';
+		});
+
+		uploadArea.addEventListener('drop', function (e) {
+			e.preventDefault();
+			uploadArea.style.background = '';
+			uploadArea.style.borderColor = '#667eea';
+			document.getElementById('fileInput').files = e.dataTransfer.files;
+			k(); // Validate files
+		});
+	</script>
+
+</body>
+
+</html>
