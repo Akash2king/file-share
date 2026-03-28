@@ -332,6 +332,19 @@
 			border-color: #667eea;
 		}
 
+		.file-card[data-preview-file] {
+			cursor: pointer;
+		}
+
+		.file-card[data-preview-file] .file-actions {
+			cursor: default;
+		}
+
+		.file-card[data-preview-file] .file-actions button,
+		.file-card[data-preview-file] .file-actions a {
+			cursor: pointer;
+		}
+
 		.file-preview {
 			height: 180px;
 			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -1033,21 +1046,21 @@
 	<!-- Navigation Tabs -->
 	<div class="tabs-container">
 		<div class="tabs">
-			<button class="tab active" onclick="switchTab('upload')">
+			<button type="button" class="tab active" onclick="switchTab('upload', this)">
 				<i class="fas fa-cloud-upload-alt"></i>
 				<span>Upload Files</span>
 			</button>
-			<button class="tab" onclick="switchTab('myfiles')">
+			<button type="button" class="tab" onclick="switchTab('myfiles', this)">
 				<i class="fas fa-folder-open"></i>
 				<span>My Files</span>
 				<span class="tab-badge">{{nf}}</span>
 			</button>
-			<button class="tab" onclick="switchTab('shared')">
+			<button type="button" class="tab" onclick="switchTab('shared', this)">
 				<i class="fas fa-users"></i>
 				<span>Shared With Me</span>
 				<span class="tab-badge">{{shared_files|length}}</span>
 			</button>
-			<button class="tab" onclick="switchTab('aws-access')">
+			<button type="button" class="tab" onclick="switchTab('aws-access', this)">
 				<i class="fab fa-aws"></i>
 				<span>AWS Console Access</span>
 			</button>
@@ -1137,20 +1150,21 @@
 		<!-- My Files Tab -->
 		<div id="myfiles-tab" class="tab-content">
 			<div class="files-section">
+				<p style="background:#e3f2fd;border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.9rem;color:#1565c0;">
+					<i class="fas fa-lock"></i> Click a file card (name or icon area) or <strong>Decrypt &amp; view</strong> — enter your <strong>account password</strong> to open the preview for this session.
+				</p>
 				{% if files %}
 				<div class="files-grid">
 					{% for i in files %}
-					<div class="file-card">
-						<div class="file-preview" onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
+					<div class="file-card" data-preview-file="{{ i.name|e }}" data-preview-owner="{{ i.owner|e }}" role="button" tabindex="0" aria-label="Open preview for {{ i.name|e }}">
+						<div class="file-preview">
 							{% if i.shared_count > 0 %}
 							<div class="shared-badge"><i class="fas fa-users"></i> {{i.shared_count}}</div>
 							{% endif %}
 							<div class="encrypted-badge">
 								<i class="fas fa-lock"></i> Encrypted
 							</div>
-							{% if i.name.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp')) %}
-							<img src="/preview/{{username}}/{{password}}/name/{{i.name}}" alt="{{i.name}}">
-							{% elif i.name.lower().endswith(('.pdf')) %}
+							{% if i.name.lower().endswith(('.pdf')) %}
 							<i class="file-icon fas fa-file-pdf"></i>
 							{% elif i.name.lower().endswith(('.doc', '.docx')) %}
 							<i class="file-icon fas fa-file-word"></i>
@@ -1174,9 +1188,9 @@
 							<div class="file-name" title="{{i.name}}">{{i.name}}</div>
 							<div class="file-size"><i class="fas fa-hdd"></i> {{i.size}}</div>
 							<div class="file-actions">
-								<button class="action-btn preview-btn"
-									onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
-									<i class="fas fa-eye"></i>
+								<button type="button" class="action-btn preview-btn" title="Decrypt & view"
+									onclick="event.stopPropagation(); openUnlockThenPreview('{{i.name}}', '{{i.owner}}')">
+									<i class="fas fa-unlock-alt"></i>
 								</button>
 								<button class="action-btn share-btn"
 									onclick="openShareModal('{{i.name}}', {{i.shared_with|tojson}})">
@@ -1211,11 +1225,14 @@
 		<!-- Shared With Me Tab -->
 		<div id="shared-tab" class="tab-content">
 			<div class="files-section">
+				<p style="background:#fff3e0;border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.9rem;color:#e65100;">
+					<i class="fas fa-user-shield"></i> Click the card or <strong>Decrypt</strong> to enter <strong>your</strong> account password and open preview; <strong>Download</strong> asks for the password too. Original content is not shown on the card.
+				</p>
 				{% if shared_files %}
 				<div class="files-grid">
 					{% for i in shared_files %}
-					<div class="file-card">
-						<div class="file-preview" onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
+					<div class="file-card" data-preview-file="{{ i.name|e }}" data-preview-owner="{{ i.owner|e }}" role="button" tabindex="0" aria-label="Open preview for {{ i.name|e }}">
+						<div class="file-preview">
 							<div class="owner-badge">
 								<i class="fas fa-user"></i> {{i.owner}}
 							</div>
@@ -1232,9 +1249,7 @@
 							<div class="encrypted-badge">
 								<i class="fas fa-lock"></i> Encrypted
 							</div>
-							{% if i.name.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp')) %}
-							<img src="/preview/{{i.owner}}/{{password}}/name/{{i.name}}" alt="{{i.name}}">
-							{% elif i.name.lower().endswith(('.pdf')) %}
+							{% if i.name.lower().endswith(('.pdf')) %}
 							<i class="file-icon fas fa-file-pdf"></i>
 							{% elif i.name.lower().endswith(('.doc', '.docx')) %}
 							<i class="file-icon fas fa-file-word"></i>
@@ -1258,15 +1273,14 @@
 							<div class="file-name" title="{{i.name}}">{{i.name}}</div>
 							<div class="file-size"><i class="fas fa-hdd"></i> {{i.size}} • Owner: {{i.owner}}</div>
 							<div class="file-actions">
-								<button class="action-btn preview-btn"
-									onclick="previewFile('{{i.name}}', '{{i.owner}}', '{{password}}')">
-									<i class="fas fa-eye"></i> Preview
+								<button type="button" class="action-btn preview-btn" title="Decrypt & view"
+									onclick="event.stopPropagation(); openUnlockThenPreview('{{i.name}}', '{{i.owner}}')">
+									<i class="fas fa-unlock-alt"></i> Decrypt
 								</button>
-								<a href="/download_shared/{{i.owner}}/name/{{i.name}}" style="flex: 1;">
-									<button class="action-btn download-btn" style="width: 100%;">
-										<i class="fas fa-download"></i> Download
-									</button>
-								</a>
+								<button type="button" class="action-btn download-btn" style="width: 100%; flex: 1;"
+									onclick="event.stopPropagation(); openUnlockThenDownload('{{i.name}}', '{{i.owner}}')">
+									<i class="fas fa-download"></i> Download
+								</button>
 							</div>
 						</div>
 					</div>
@@ -1537,6 +1551,28 @@
 		</div>
 	</div>
 
+	<!-- Unlock shared / preview: account password -->
+	<div id="unlockModal" class="share-modal">
+		<div class="share-modal-content">
+			<div class="share-header">
+				<h2 id="unlockModalTitle"><i class="fas fa-unlock-alt"></i> Decrypt preview</h2>
+				<span class="close-share" onclick="closeUnlockModal()">&times;</span>
+			</div>
+			<p id="unlockModalDesc" style="color:#555;font-size:0.92rem;line-height:1.55;margin-bottom:1rem;">
+				Enter your <strong>account password</strong> (sign-in password) to show decrypted content for
+				<code id="unlockFileLabel" style="background:#f5f5f5;padding:0.15rem 0.4rem;border-radius:4px;"></code>
+				in this session.
+			</p>
+			<div class="form-group">
+				<label for="unlockPassword">Account password</label>
+				<input type="password" id="unlockPassword" autocomplete="current-password" placeholder="Your login password">
+			</div>
+			<button type="button" class="share-submit-btn" id="unlockSubmitBtn" onclick="submitUnlock()">
+				<i class="fas fa-unlock"></i> Unlock &amp; preview
+			</button>
+		</div>
+	</div>
+
 	<!-- Preview Modal -->
 	<div id="previewModal" class="modal" onclick="closeModal()">
 		<span class="modal-close" onclick="closeModal()">&times;</span>
@@ -1548,6 +1584,7 @@
 		var limit = 25600 - {{ space }};
 		var currentFileName = '';
 		var currentSharedWith = [];
+		var pendingUnlock = { fileName: '', owner: '', mode: 'preview' };
 
 		document.getElementById("fileInput").oninput = k;
 
@@ -1578,20 +1615,88 @@
 		}
 
 		// Tab switching
-		function switchTab(tabName) {
-			var tabs = document.querySelectorAll('.tab');
-			var tabContents = document.querySelectorAll('.tab-content');
-
-			tabs.forEach(tab => tab.classList.remove('active'));
-			tabContents.forEach(content => content.classList.remove('active'));
-
-			event.target.classList.add('active');
+		function switchTab(tabName, btn) {
+			document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+			document.querySelectorAll('.tab-content').forEach(function (c) { c.classList.remove('active'); });
+			if (btn) btn.classList.add('active');
 			document.getElementById(tabName + '-tab').classList.add('active');
+			if (tabName === 'aws-access') loadAWSCredentials();
+		}
 
-			// Load AWS credentials when switching to aws-access tab
-			if (tabName === 'aws-access') {
-				loadAWSCredentials();
+		function closeUnlockModal() {
+			document.getElementById('unlockModal').style.display = 'none';
+			pendingUnlock = { fileName: '', owner: '', mode: 'preview' };
+			document.getElementById('unlockPassword').value = '';
+		}
+
+		function openUnlockThenPreview(fileName, owner) {
+			pendingUnlock = { fileName: fileName, owner: owner, mode: 'preview' };
+			document.getElementById('unlockPassword').value = '';
+			document.getElementById('unlockModalTitle').innerHTML = '<i class="fas fa-unlock-alt"></i> Decrypt preview';
+			document.getElementById('unlockModalDesc').innerHTML =
+				'Enter your <strong>account password</strong> (sign-in password) to show decrypted content for ' +
+				'<code id="unlockFileLabel" style="background:#f5f5f5;padding:0.15rem 0.4rem;border-radius:4px;">' + escapeHtml(fileName) + '</code> in this session.';
+			document.getElementById('unlockSubmitBtn').innerHTML = '<i class="fas fa-unlock"></i> Unlock &amp; preview';
+			document.getElementById('unlockModal').style.display = 'block';
+			setTimeout(function () {
+				var inp = document.getElementById('unlockPassword');
+				if (inp) inp.focus();
+			}, 0);
+		}
+
+		function openUnlockThenDownload(fileName, owner) {
+			pendingUnlock = { fileName: fileName, owner: owner, mode: 'download' };
+			document.getElementById('unlockPassword').value = '';
+			document.getElementById('unlockModalTitle').innerHTML = '<i class="fas fa-download"></i> Download shared file';
+			document.getElementById('unlockModalDesc').innerHTML =
+				'Enter your <strong>account password</strong> to download the decrypted file ' +
+				'<code style="background:#f5f5f5;padding:0.15rem 0.4rem;border-radius:4px;">' + escapeHtml(fileName) + '</code> ' +
+				'(unlocks preview/download for this file until you sign out or the session ends).';
+			document.getElementById('unlockSubmitBtn').innerHTML = '<i class="fas fa-unlock"></i> Unlock &amp; download';
+			document.getElementById('unlockModal').style.display = 'block';
+		}
+
+		function escapeHtml(s) {
+			var d = document.createElement('div');
+			d.textContent = s;
+			return d.innerHTML;
+		}
+
+		function submitUnlock() {
+			var password = document.getElementById('unlockPassword').value;
+			if (!password) {
+				alert('Enter your account password');
+				return;
 			}
+			fetch('/api/unlock_preview', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					owner: pendingUnlock.owner,
+					filename: pendingUnlock.fileName,
+					password: password
+				})
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (data) {
+					if (!data.success) {
+						alert(data.message || 'Unlock failed');
+						return;
+					}
+					var fn = pendingUnlock.fileName;
+					var ow = pendingUnlock.owner;
+					var mode = pendingUnlock.mode;
+					closeUnlockModal();
+					if (mode === 'download') {
+						window.location.href = '/download_shared/' + encodeURIComponent(ow) + '/name/' + encodeURIComponent(fn);
+					} else {
+						loadPreviewContent(fn, ow);
+					}
+				})
+				.catch(function (e) {
+					console.error(e);
+					alert('Unlock request failed');
+				});
 		}
 
 		// AWS Credentials Functions
@@ -1782,14 +1887,14 @@
 				});
 		}
 
-		// File Preview with Office Documents Support
-		function previewFile(fileName, owner, password) {
+		// File Preview with Office Documents Support (requires prior POST /api/unlock_preview)
+		function loadPreviewContent(fileName, owner) {
 			var modal = document.getElementById("previewModal");
 			var modalContent = document.getElementById("modalContent");
 			var fileExt = fileName.split('.').pop().toLowerCase();
-			var previewUrl = "/preview/" + owner + "/" + password + "/name/" + encodeURIComponent(fileName);
+			var previewUrl = "/preview_secure/" + owner + "/name/" + encodeURIComponent(fileName);
 			var downloadUrl = (owner === '{{username}}') ?
-				"/download/" + owner + "/" + password + "/name/" + encodeURIComponent(fileName) :
+				"/download/" + owner + "/{{password}}/name/" + encodeURIComponent(fileName) :
 				"/download_shared/" + owner + "/name/" + encodeURIComponent(fileName);
 
 			modalContent.innerHTML = "";
@@ -1893,7 +1998,40 @@
 			if (event.target.id === 'shareModal') {
 				closeShareModal();
 			}
+			if (event.target.id === 'unlockModal') {
+				closeUnlockModal();
+			}
 		}
+
+		// Click file card (icon, name, size) → password modal → preview; .file-actions excluded
+		function wireFileCardOpenPreview() {
+			['myfiles-tab', 'shared-tab'].forEach(function (tid) {
+				var tab = document.getElementById(tid);
+				if (!tab) return;
+				var grid = tab.querySelector('.files-grid');
+				if (!grid) return;
+				grid.addEventListener('click', function (ev) {
+					var card = ev.target.closest('.file-card[data-preview-file]');
+					if (!card || !grid.contains(card)) return;
+					if (ev.target.closest('.file-actions')) return;
+					openUnlockThenPreview(
+						card.getAttribute('data-preview-file'),
+						card.getAttribute('data-preview-owner')
+					);
+				});
+				grid.addEventListener('keydown', function (ev) {
+					var card = ev.target.closest('.file-card[data-preview-file]');
+					if (!card || !grid.contains(card) || ev.target !== card) return;
+					if (ev.key !== 'Enter' && ev.key !== ' ') return;
+					ev.preventDefault();
+					openUnlockThenPreview(
+						card.getAttribute('data-preview-file'),
+						card.getAttribute('data-preview-owner')
+					);
+				});
+			});
+		}
+		wireFileCardOpenPreview();
 
 		// Drag and drop functionality
 		var uploadArea = document.querySelector('.upload-area');

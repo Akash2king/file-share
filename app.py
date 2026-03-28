@@ -233,6 +233,36 @@ def check_file_access(username, owner, filename, required_permission='view'):
 	
 	return False
 
+def _preview_unlock_token(owner, filename):
+	return f"{owner}::{filename}"
+
+def _session_has_preview_unlock(session, owner, filename):
+	tok = _preview_unlock_token(owner, filename)
+	unlocked = session.get('unlocked_previews') or []
+	return tok in unlocked
+
+def _session_add_preview_unlock(session, owner, filename):
+	unlocked = list(session.get('unlocked_previews') or [])
+	tok = _preview_unlock_token(owner, filename)
+	if tok not in unlocked:
+		unlocked.append(tok)
+	session['unlocked_previews'] = unlocked
+	session.modified = True
+
+def preview_unlock_key(owner, filename):
+	return f"{owner}||{filename}"
+
+def is_preview_unlocked(session_obj, owner, filename):
+	key = preview_unlock_key(owner, filename)
+	return key in session_obj.get('unlocked_previews', [])
+
+def can_preview_file(current_user, owner, filename):
+	if not current_user:
+		return False
+	if owner == current_user:
+		return True
+	return check_file_access(current_user, owner, filename, 'view')
+
 @app.route("/",methods=["GET"])
 def main():
 	return render_template("index.html")
@@ -507,47 +537,69 @@ def unshare_file():
 	
 	return jsonify({"success": True, "message": "File unshared"})
 
+def _serve_decrypted_preview(owner, name):
+	"""Load ciphertext for owner/name, decrypt, return Flask response or None."""
+	current_user = session.get('username')
+	if not current_user:
+		return None
+	if owner != current_user and not check_file_access(current_user, owner, name, 'view'):
+		return None
+	if not _session_has_preview_unlock(session, owner, name):
+		return None
+
+	s3_key = f"{owner}/files/{name}.enc"
+	encrypted_data = download_from_s3_with_user_creds(owner, s3_key)
+	if not encrypted_data:
+		encrypted_file = f"profiles/{owner}/files/{name}.enc"
+		if os.path.exists(encrypted_file):
+			with open(encrypted_file, 'rb') as f:
+				encrypted_data = f.read()
+
+	if not encrypted_data:
+		return None
+	decrypted_data = decrypt_file(encrypted_data, owner)
+	if not decrypted_data:
+		return None
+	mime_type, _ = mimetypes.guess_type(name)
+	if mime_type and (mime_type.startswith('image/') or
+					  mime_type.startswith('text/') or
+					  mime_type == 'application/pdf' or
+					  mime_type.startswith('video/') or
+					  mime_type.startswith('audio/')):
+		return send_file(io.BytesIO(decrypted_data), mimetype=mime_type)
+	return Response("File preview not available for this type", status=400)
+
+@app.route("/api/unlock_preview", methods=["POST"])
+def unlock_preview():
+	"""Confirm identity with account password, then allow decrypted preview for one file (session-scoped)."""
+	if 'username' not in session:
+		return jsonify({"success": False, "message": "Not signed in"}), 401
+	data = request.get_json(silent=True) or {}
+	owner = data.get('owner')
+	filename = data.get('filename')
+	password = data.get('password')
+	username = session['username']
+	if not owner or not filename or password is None:
+		return jsonify({"success": False, "message": "Missing owner, filename, or password"}), 400
+	if password != rf(f"profiles/{username}/password"):
+		return jsonify({"success": False, "message": "Incorrect password"}), 403
+	if owner != username and not check_file_access(username, owner, filename, 'view'):
+		return jsonify({"success": False, "message": "Access denied"}), 403
+	_session_add_preview_unlock(session, owner, filename)
+	return jsonify({"success": True, "message": "Preview unlocked for this session"})
+
+@app.route("/preview_secure/<owner>/name/<name>", methods=["GET"])
+def preview_secure(owner, name):
+	"""Decrypted preview only after POST /api/unlock_preview for this file."""
+	resp = _serve_decrypted_preview(owner, name)
+	if resp is None:
+		return "", 403
+	return resp
+
 @app.route("/preview/<owner>/<pas>/name/<name>", methods=["GET"])
 def preview_file(owner, pas, name):
-	if request.method == "GET":
-		current_user = session.get('username', owner)
-		
-		# Check if user has access to the file
-		if owner == current_user:
-			if pas != rf(f"profiles/{owner}/password"):
-				return "", 403
-		else:
-			if not check_file_access(current_user, owner, name, 'view'):
-				return "", 403
-		
-		# Try to download from S3 first, fallback to local file
-		s3_key = f"{owner}/files/{name}.enc"
-		encrypted_data = download_from_s3_with_user_creds(owner, s3_key)
-		
-		# Fallback to local file if S3 download fails
-		if not encrypted_data:
-			encrypted_file = f"profiles/{owner}/files/{name}.enc"
-			if os.path.exists(encrypted_file):
-				with open(encrypted_file, 'rb') as f:
-					encrypted_data = f.read()
-		
-		if encrypted_data:
-			decrypted_data = decrypt_file(encrypted_data, owner)
-			if decrypted_data:
-				mime_type, _ = mimetypes.guess_type(name)
-				# Check if it's a previewable file type
-				if mime_type and (mime_type.startswith('image/') or 
-								  mime_type.startswith('text/') or 
-								  mime_type == 'application/pdf' or
-								  mime_type.startswith('video/') or
-								  mime_type.startswith('audio/')):
-					return send_file(
-						io.BytesIO(decrypted_data),
-						mimetype=mime_type
-					)
-				else:
-					return "File preview not available for this type", 400
-		return "", 403
+	"""Deprecated: plaintext preview without unlock is disabled; use unlock + /preview_secure."""
+	return "", 403
 
 @app.route("/download_shared/<owner>/name/<name>", methods=["GET"])
 def download_shared(owner, name):
@@ -555,27 +607,31 @@ def download_shared(owner, name):
 	if not current_user:
 		return "", 403
 	
-	if check_file_access(current_user, owner, name, 'view'):
-		# Try to download from S3 first, fallback to local file
-		s3_key = f"{owner}/files/{name}.enc"
-		encrypted_data = download_from_s3_with_user_creds(owner, s3_key)
-		
-		# Fallback to local file if S3 download fails
-		if not encrypted_data:
-			encrypted_file = f"profiles/{owner}/files/{name}.enc"
-			if os.path.exists(encrypted_file):
-				with open(encrypted_file, 'rb') as f:
-					encrypted_data = f.read()
-		
-		if encrypted_data:
-			decrypted_data = decrypt_file(encrypted_data, owner)
-			if decrypted_data:
-				return send_file(
-					io.BytesIO(decrypted_data),
-					as_attachment=True,
-					download_name=name,
-					mimetype='application/octet-stream'
-				)
+	if not check_file_access(current_user, owner, name, 'view'):
+		return "", 403
+	if not _session_has_preview_unlock(session, owner, name):
+		return "", 403
+
+	# Try to download from S3 first, fallback to local file
+	s3_key = f"{owner}/files/{name}.enc"
+	encrypted_data = download_from_s3_with_user_creds(owner, s3_key)
+
+	if not encrypted_data:
+		encrypted_file = f"profiles/{owner}/files/{name}.enc"
+		if os.path.exists(encrypted_file):
+			with open(encrypted_file, 'rb') as f:
+				encrypted_data = f.read()
+
+	if encrypted_data:
+		decrypted_data = decrypt_file(encrypted_data, owner)
+		if decrypted_data:
+			return send_file(
+				io.BytesIO(decrypted_data),
+				as_attachment=True,
+				download_name=name,
+				mimetype='application/octet-stream'
+			)
+	return "", 403
 
 @app.route('/api/get-aws-credentials')
 def get_aws_credentials():
